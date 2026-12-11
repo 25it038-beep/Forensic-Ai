@@ -455,7 +455,7 @@ export default function App() {
           )}
         </main>
         <footer className="mt-auto border-t text-[11px] text-slate-500 font-mono py-3 px-5 md:px-7 flex items-center justify-between" style={{ background: "var(--panel)", borderColor: "var(--border)" }}>
-          <span>Developed by Team: VisionX🛡️</span>
+          <span>Developed by HS AI Solutions</span>
           <span className="hidden sm:inline">Forensic AI · SOC Threat Intel</span>
         </footer>
       </div>
