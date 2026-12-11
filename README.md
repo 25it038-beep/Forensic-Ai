@@ -249,5 +249,4 @@ Once the backend is running, access interactive OpenAPI documentation at:
 
 ---
 
-## 👥 Team
-- Vision X
+
