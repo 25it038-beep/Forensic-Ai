@@ -1,252 +1,111 @@
-# 🛡️ AI & Forensic Email SOC Platform
+# Forensic AI
 
-> **An enterprise-grade, real-time Phishing, BEC & Digital Forensics Intelligence Platform.**  
-> Powered by **FastAPI**, **React 19 + TypeScript**, **Scikit-learn**, **NLTK**, and **Threat Intelligence (WHOIS, DNS, GeoIP, VirusTotal, OCR & QR Quishing Detection)**.
+Phishing detection and email forensics web app built with FastAPI, React, and scikit-learn. It analyzes email text, `.eml`/`.msg` files, URLs, and QR codes/images, then combines a TF-IDF + ML classifier with WHOIS, DNS, GeoIP, and optional LLM/VirusTotal checks.
 
----
+## What's inside
 
-## 📋 Table of Contents
-1. [Architecture Overview](#-architecture-overview)
-2. [Prerequisites](#-prerequisites)
-3. [Quick Start (Run from Project Root)](#-option-1-run-from-project-root-recommended)
-4. [Run from Specific Directories](#-option-2-run-from-specific-subdirectories)
-   - [Backend Directory (`/backend`)](#running-from-backend-directory)
-   - [Frontend Directory (`/frontend`)](#running-from-frontend-directory)
-5. [Docker & Docker Compose (Single-Command Setup)](#-option-3-docker--docker-compose)
-6. [Machine Learning Model Training](#-machine-learning-model-training)
-7. [Environment Configuration (`.env`)](#-environment-configuration)
-8. [API Documentation & Endpoints](#-api-documentation)
-9. [Troubleshooting & Common Directory Errors](#-troubleshooting--directory-issues)
+- `backend/` — FastAPI server, SQLAlchemy models (SQLite by default, Postgres supported), ML inference (`model.pkl` / `vectorizer.pkl`), email header/IOC parsing, OCR (`pytesseract`), QR decoding (`pyzbar`), and training script (`training/train.py`).
+- `frontend/` — React 19 + TypeScript + Vite dashboard (Tailwind CSS, Recharts, Leaflet/MapLibre, Clerk auth).
+- `static/extension/` — Chrome/Chromium Manifest V3 extension for scanning selected text, links, and Gmail/Outlook emails.
+- `Dockerfile` & `docker-compose.yml` — single-container build serving both the API and built frontend on port `10000`.
 
----
+## Prerequisites
 
-## 🏗️ Architecture Overview
+- Python 3.10+
+- Node.js 18+ and npm
+- Optional system packages if you want local OCR and QR code scanning to work outside Docker: `tesseract-ocr` and `libzbar0`
 
-```
-efinal-main/
-│
-├── backend/                  # FastAPI REST Backend & AI Pipeline
-│   ├── app/
-│   │   ├── main.py           # FastAPI entrypoint & API endpoints
-│   │   ├── classifier.py     # ML phishing classification logic
-│   │   ├── indicators.py     # Threat intel & IOC extraction
-│   │   ├── utils.py          # Email RFC header parsing, WHOIS, DNS, OCR
-│   │   ├── models.py         # SQLAlchemy DB models
-│   │   └── database.py       # SQLite / PostgreSQL connection
-│   ├── dataset/              # Phishing email training data
-│   ├── models/               # Saved model.pkl & vectorizer.pkl
-│   ├── training/             # train.py script for ML retraining
-│   ├── requirements.txt      # Python dependencies
-│   └── .env.example          # Environment variable template
-│
-├── frontend/                 # React 19 + Vite + TypeScript SOC Dashboard
-│   ├── src/                  # React components, SOC attack map, charts
-│   ├── package.json          # Node dependencies
-│   ├── vite.config.ts        # Vite configuration & backend proxy
-│   └── tailwind.config.js    # Cyberpunk / SOC dark theme styles
-│
-├── Dockerfile                # Multi-stage production container
-├── docker-compose.yml        # Multi-container orchestration
-└── README.md                 # Documentation
-```
+## Running locally
 
----
+### 1. Backend
 
-## ⚙️ Prerequisites
-
-- **Python**: `3.10` or higher (`python --version`)
-- **Node.js**: `18.x` or higher & **npm** (`node -v`, `npm -v`)
-- **Git** (optional)
-- **Docker & Docker Compose** (optional, for containerized run)
-
----
-
-## 🚀 Option 1: Run from Project Root (Recommended)
-
-Run both the Backend and Frontend concurrently from the main project root folder (`efinal-main/`):
-
-### 1. Set Up the Backend
 ```bash
-# Windows (PowerShell / Command Prompt)
 cd backend
 python -m venv venv
+
+# Windows
 .\venv\Scripts\activate
-pip install -r requirements.txt
-cd ..
-
-# Linux / macOS (Bash / Zsh)
-cd backend
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-cd ..
-```
-
-### 2. Set Up the Frontend
-```bash
-cd frontend
-npm install
-cd ..
-```
-
-### 3. Start Backend & Frontend in Parallel
-
-#### Terminal 1 — Backend (Port 8000):
-```bash
-# Windows (PowerShell)
-.\backend\venv\Scripts\python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
-
-# Linux / macOS
-./backend/venv/bin/python3 -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-#### Terminal 2 — Frontend (Port 5173):
-```bash
-# From project root
-npm --prefix frontend run dev
-```
-
-Open your browser at: **`http://localhost:5173`**  
-Backend Swagger API: **`http://127.0.0.1:8000/docs`**
-
----
-
-## 📁 Option 2: Run from Specific Subdirectories
-
-If your terminal is already inside `backend/` or `frontend/`, use the following commands:
-
-### Running from `backend/` Directory
-
-```bash
-# 1. Navigate to backend directory
-cd backend
-
-# 2. Create and activate virtual environment
-# Windows:
-python -m venv venv
-.\venv\Scripts\activate
-
-# Linux / macOS:
-python3 -m venv venv
+# macOS / Linux
 source venv/bin/activate
 
-# 3. Install dependencies
 pip install -r requirements.txt
+cp .env.example .env
+```
 
-# 4. Optional: Copy environment configuration
-# Windows: copy .env.example .env | Linux/macOS: cp .env.example .env
+Start the API from `backend/`:
 
-# 5. Launch FastAPI backend
+```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
-> 🌐 Backend will be live at: **`http://127.0.0.1:8000`** (Swagger docs at `/docs`)
 
----
+API docs are available at `http://127.0.0.1:8000/docs`.
 
-### Running from `frontend/` Directory
+### 2. Frontend
+
+In a separate terminal:
 
 ```bash
-# 1. Navigate to frontend directory
 cd frontend
-
-# 2. Install NPM dependencies
 npm install
-
-# 3. Start Vite Development Server
+cp .env.example .env
 npm run dev
 ```
-> 🌐 Frontend SOC Dashboard will be live at: **`http://localhost:5173`**  
-*(Vite automatically proxies `/api` and `/health` requests to `http://127.0.0.1:8000`)*
 
----
+Open `http://localhost:5173`. Vite proxies `/api` and `/health` requests to the backend on port `8000`.
 
-## 🐳 Option 3: Docker & Docker Compose
+## Running with Docker
 
-To build and run the entire unified stack (Frontend + Backend + ML Models + SQLite) with a single command from the project root:
+To build and run the full stack together:
 
 ```bash
-# Build and run container
 docker compose up --build
-
-# Run in background (detached mode)
-docker compose up -d
-
-# Stop containers
-docker compose down
 ```
 
-Access the unified application at: **`http://localhost:10000`**
+The app and API will be served at `http://localhost:10000`.
 
----
+## Retraining the model
 
-## 🧠 Machine Learning Model Training
+Pre-trained model artifacts are included in `backend/models/`. If you update the dataset in `backend/dataset/`, retrain from `backend/`:
 
-The application comes with pre-trained models. If you modify `phishing_email.csv` or want to retrain the TF-IDF and Classifier models:
-
-### Run from Root Directory:
 ```bash
-# Windows
-.\backend\venv\Scripts\python backend/training/train.py
-
-# Linux / macOS
-./backend/venv/bin/python3 backend/training/train.py
-```
-
-### Run from `backend/` Directory:
-```bash
-cd backend
 python training/train.py
 ```
-> This will generate fresh `model.pkl` and `vectorizer.pkl` files inside `backend/models/`.
 
----
+This regenerates `model.pkl` and `vectorizer.pkl` inside `backend/models/`.
 
-## 🔐 Environment Configuration
+## Environment variables
 
-Create a `.env` file inside `backend/` (or copy from `backend/.env.example`):
+Backend (`backend/.env` — see `backend/.env.example`):
 
-```ini
-# Server Settings
-PORT=8000
-DATABASE_URL=sqlite:///./phishing_detector.db
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+- `DATABASE_URL` — defaults to `sqlite:///./phishing_detector.db`
+- `CORS_ORIGINS` — comma-separated allowed origins
+- `SECRET_KEY` — JWT signing secret
+- `MAX_FILE_SIZE` — max upload size in bytes (default `10485760`)
+- `VIRUSTOTAL_API_KEY`, `IPINFO_API_KEY` — optional threat intel lookups (falls back to local heuristics if unset)
+- `GEMINI_API_KEY`, `OPENAI_API_KEY`, `NVIDIA_API_KEY` — optional LLM providers for `/api/chat`
+- `REDIS_URL` — optional Redis cache
 
-# Optional Threat Intelligence API Keys (Heuristic fallbacks are used if omitted)
-VIRUSTOTAL_API_KEY=your_virustotal_api_key_here
-GEMINI_API_KEY=your_gemini_api_key_here
-OPENAI_API_KEY=your_openai_api_key_here
-NVIDIA_API_KEY=your_nvidia_api_key_here
-NVIDIA_MODEL=meta/llama-3.2-11b-vision-instruct
+Frontend (`frontend/.env` — see `frontend/.env.example`):
 
-# Optional Cache Configuration (Defaults to in-memory)
-REDIS_URL=redis://localhost:6379/0
+- `VITE_API_URL` — backend URL for production builds
+- `VITE_CLERK_PUBLISHABLE_KEY` — Clerk publishable key
 
-# Upload Limits
-MAX_FILE_SIZE=10485760
-```
+## Main API routes
 
----
+- `POST /api/predict` — classify raw email text and extract indicators
+- `POST /api/upload` — analyze uploaded `.eml`, `.msg`, or image/QR files
+- `POST /api/analyze-url` — inspect a URL (WHOIS, DNS, SSL, reputation)
+- `POST /api/bulk/predict` — batch scan multiple items
+- `GET /api/history`, `GET /api/history/{scan_id}`, `DELETE /api/history/{scan_id}`, `GET /api/history/export` — scan history management and export
+- `GET /api/stats` — aggregate scan stats
+- `POST /api/chat`, `POST /api/chat/recommend` — AI assistant endpoints
+- `GET /api/extension/download` — download the browser extension package
+- `GET /health` — health check
 
-## 🔌 API Documentation
+## Browser extension
 
-Once the backend is running, access interactive OpenAPI documentation at:
-- **Swagger UI**: `http://127.0.0.1:8000/docs`
-- **ReDoc UI**: `http://127.0.0.1:8000/redoc`
+Load `static/extension/` as an unpacked extension in Chrome/Edge (`chrome://extensions` -> Enable Developer mode -> Load unpacked) to scan selected text or emails directly in Gmail and Outlook.
 
-### Key Endpoints:
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/predict` | Predict phishing risk & extract NLP features from raw email text |
-| `POST` | `/api/forensics/analyze-email` | Full RFC 5322 header parsing, SPF/DKIM/DMARC & Received-hop trace |
-| `POST` | `/api/forensics/upload-eml` | Upload raw `.eml` or `.msg` file for automated forensic inspection |
-| `POST` | `/api/analyze-url` | WHOIS, DNS, SSL certificate & reputation analysis for suspicious URLs |
-| `GET` | `/api/stats` | Global threat statistics, scan volume, and telemetry |
-| `GET` | `/health` | Service healthcheck endpoint |
+## License
 
----
-
-
-
----
-
-
+MIT — see [LICENSE](LICENSE).
